@@ -5,28 +5,117 @@
 <meta name="claude:search" content="A meal planner and recipe box. Save recipes with photos, servings, ingredients and tags, plan meals for each day of the week, and get a combined grocery checklist and prep list.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+
 <style>
-:root{--bg:#f1f5ef;--card:#fff;--ink:#1d2b22;--line:#c9d6c8;--acc:#8c1d58;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141c17;--card:#1f2a23;--ink:#e8efe7;--line:#3a4a3e;--acc:#f08cc0;--on:#2a0a1b;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#141c17;--card:#1f2a23;--ink:#e8efe7;--line:#3a4a3e;--acc:#f08cc0;--on:#2a0a1b;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
-main{max-width:900px;margin:auto;padding:16px}h1{margin:0;font-size:2rem}h2{font-size:1.15rem;margin:18px 0 8px}h3{margin:0;font-size:1rem}
-button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;max-width:100%}
-button{cursor:pointer}button.on,button.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
-nav,.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-.card img{width:100%;height:140px;object-fit:cover;border-radius:8px}
-.day{border-top:2px solid var(--ink);padding:8px 0}
-label{display:block;margin:8px 0}label>input,label>textarea{display:block;width:100%}
-dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw)}
-.thumbs img{height:90px;border-radius:8px;max-width:100%}
-.done{text-decoration:line-through;opacity:.55}small{opacity:.75}
+:root{
+  --bg:#f7f6f1;--surface:#fffefa;--surface-2:#f0f1e9;--ink:#24352c;--muted:#778178;
+  --line:#e2e5db;--accent:#536b50;--accent-dark:#40583e;--accent-soft:#e7ede2;
+  --rose:#b66d70;--shadow:0 12px 34px rgba(36,53,44,.055);--radius:20px;
+  color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{margin:0;background:radial-gradient(ellipse at 12% 0%,#eef1e8 0,transparent 34%),var(--bg);color:var(--ink);
+  font:15px/1.55 'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;min-height:100vh}
+main{max-width:1180px;margin:0 auto;padding:34px 30px 64px}
+header.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:30px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-mark{width:46px;height:46px;border-radius:15px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:23px;box-shadow:0 7px 18px #536b5030}
+.brand-copy h1{font-size:1.45rem;line-height:1.1;letter-spacing:-.045em;margin:0;font-weight:700}
+.brand-copy p{font-size:.78rem;color:var(--muted);margin:4px 0 0;letter-spacing:.02em}
+#out{border-radius:999px;padding:9px 15px;background:transparent;color:var(--muted);font-size:.85rem}
+#out:hover{background:var(--surface-2);color:var(--ink)}
+#note{font-size:.85rem;color:var(--muted);min-height:0;margin:0 0 15px}
+#note:not(:empty){background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+nav{display:flex;gap:7px;align-items:center;padding:6px;background:#eceee6;border:1px solid #e2e5db;border-radius:15px;width:max-content;max-width:100%;margin:0 0 26px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:10px 13px;max-width:100%;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+input:focus,select:focus,textarea:focus{border-color:#8da286;box-shadow:0 0 0 3px #536b5018}
+button{cursor:pointer;font-weight:600;font-size:.88rem}
+button:hover{border-color:#aab6a3;background:#f7f8f3}
+button.on,button.go{background:var(--accent);color:white;border-color:var(--accent)}
+button.on:hover,button.go:hover{background:var(--accent-dark)}
+nav button{border:0;background:transparent;color:#727d72;padding:9px 18px;border-radius:10px}
+nav button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px #26382b12}
+#view{min-height:350px}
+.page-intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:0 0 22px}
+.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:.68rem;font-weight:700;color:var(--rose);margin:0 0 5px}
+.page-intro h2{font-size:clamp(1.65rem,3vw,2.2rem);letter-spacing:-.055em;line-height:1.08;margin:0;font-weight:700}
+.page-intro p{margin:7px 0 0;color:var(--muted);font-size:.92rem}
+.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.searchbox{flex:1;min-width:210px;max-width:420px}
+.searchbox input{width:100%;background:var(--surface)}
+.filter-row{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 22px}
+.filter-row button{background:transparent;color:var(--muted);border-color:var(--line);border-radius:999px;padding:7px 13px;font-size:.78rem}
+.filter-row button.on{background:var(--accent-soft);color:var(--accent-dark);border-color:#d5dfd0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:17px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.recipe-card{padding:10px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.recipe-card:hover{transform:translateY(-3px);box-shadow:0 16px 36px #24352c12}
+.recipe-card img{width:100%;height:165px;object-fit:cover;border-radius:14px;display:block;background:var(--surface-2)}
+.recipe-placeholder{height:165px;border-radius:14px;background:linear-gradient(135deg,#e8ecdf,#f5e9e4);display:grid;place-items:center;font-size:2.1rem;color:#83917e}
+.recipe-info{padding:12px 5px 4px}
+.recipe-info h3{font-size:1.08rem;letter-spacing:-.025em;margin:0 0 5px;line-height:1.25}
+.recipe-meta{font-size:.78rem;color:var(--muted);min-height:38px}
+.recipe-card .row{margin:11px 0 0}
+.recipe-card .row button{width:100%}
+.day-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.day{border:1px solid var(--line);border-radius:17px;background:var(--surface);padding:16px;min-width:0}
+.day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.day h3{font-size:.98rem;margin:0;letter-spacing:-.02em}
+.day-count{font-size:.7rem;color:var(--muted);background:var(--surface-2);padding:4px 8px;border-radius:999px}
+.meal-row{display:flex;align-items:center;gap:8px;border-top:1px solid #edf0e9;padding:10px 0}
+.meal-name{font-weight:600;font-size:.88rem;flex:1;min-width:0}
+.meal-row input{width:66px;padding:7px 8px;font-size:.82rem}
+.meal-row button{padding:6px 9px;font-size:.75rem}
+.day select{width:100%;margin-top:7px;background:var(--surface-2);border-color:transparent;font-size:.82rem}
+.section-card{margin-top:22px}
+.section-card h3{margin:0 0 10px}
+.prep-item{padding:10px 0;border-top:1px solid var(--line);font-size:.9rem}
+.grocery-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start}
+.grocery-list{padding:8px 18px}
+.grocery-list label{display:flex;align-items:center;gap:10px;padding:11px 0;margin:0;border-bottom:1px solid #edf0e9;font-size:.92rem}
+.grocery-list label:last-child{border-bottom:0}
+.grocery-list input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+.grocery-add{display:flex;gap:8px}
+.grocery-add input{min-width:0;flex:1}
+.grocery-side{position:sticky;top:18px}
+.grocery-side p{color:var(--muted);font-size:.85rem}
+.done{text-decoration:line-through;opacity:.5}
+.empty-state{padding:38px 20px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed #cfd8ca;border-radius:18px}
+.empty-state strong{display:block;color:var(--ink);font-size:1rem;margin-bottom:4px}
+small{color:var(--muted)}
+label{display:block;margin:9px 0}
+label>input:not([type=checkbox]),label>textarea{display:block;width:100%;margin-top:5px}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:22px;width:min(620px,94vw);max-height:90vh;padding:22px;box-shadow:0 24px 90px #17251d40}
+dialog::backdrop{background:#18251d70;backdrop-filter:blur(4px)}
+dialog form>label{font-size:.85rem;font-weight:600}
+dialog textarea{resize:vertical}
+.thumbs{align-items:center}
+.thumbs img{height:86px;width:86px;object-fit:cover;border-radius:10px}
+.thumbs a{display:inline-flex}
+.thumbs button{font-size:.75rem}
+#login{max-width:430px;margin:55px auto;padding:26px}
+#login:before{content:"Welcome back";display:block;font-size:1.45rem;font-weight:700;letter-spacing:-.04em;margin-bottom:16px}
+#login button{width:100%;margin-top:8px}
+@media(max-width:720px){
+  main{padding:22px 16px 44px}.topbar{margin-bottom:22px!important}
+  .page-intro{align-items:flex-start;flex-direction:column}.toolbar{align-items:stretch;flex-direction:column}
+  .searchbox{max-width:none}.day-list{grid-template-columns:1fr}.grocery-layout{grid-template-columns:1fr}
+  .grocery-side{position:static}.grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:11px}
+  .recipe-card img,.recipe-placeholder{height:130px}.recipe-info{padding:10px 3px 3px}
+  nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}nav button{padding:9px 5px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
+
 <main>
-<div class="row" style="justify-content:space-between"><h1>Pantry Week</h1><button id="out" hidden>Sign out</button></div>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><div class="brand-copy"><h1>Pantry Week</h1><p>Good food, thoughtfully planned.</p></div></div>
+  <button id="out" hidden>Sign out ↗</button>
+</header>
 <div id="note" role="status">Loading your recipes…</div>
-<nav id="nav"></nav>
+<nav id="nav" aria-label="Main navigation"></nav>
 <div id="view"></div>
 </main>
 <dialog id="dlg"></dialog>
@@ -61,28 +150,34 @@ function groceries(){
 }
 
 function render(){
-  $('#nav').innerHTML=['Recipes','Week','Groceries'].map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+  $('#nav').innerHTML=['Recipes','Week','Groceries'].map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t==='Recipes'?'▧ &nbsp; Recipes':t==='Week'?'▦ &nbsp; My week':'☷ &nbsp; Groceries'}</button>`).join('');
   const v=$('#view');
   if(tab==='Recipes'){
     const tags=[...new Set([...TAGS,...recipes.flatMap(r=>r.tags)])];
-    v.innerHTML=`<div class="row"><button class="go" data-edit="">Add recipe</button><input id="q" placeholder="Search name or ingredient" value="${esc(q)}"></div>
-    <div class="row">${tags.map(t=>`<button data-tag="${esc(t)}" class="${tagSel.includes(t)?'on':''}">${esc(t)}</button>`).join('')}</div><div class="grid" id="list"></div>`;
+    v.innerHTML=`<div class="page-intro"><div><p class="eyebrow">Your personal recipe box</p><h2>Recipes worth keeping.</h2><p>Collect your favorites and make the week delicious.</p></div><button class="go" data-edit="">＋ Add recipe</button></div>
+    <div class="toolbar"><div class="searchbox"><input id="q" placeholder="⌕  Search recipes or ingredients" value="${esc(q)}" aria-label="Search recipes or ingredients"></div><small>${recipes.length} saved ${recipes.length===1?'recipe':'recipes'}</small></div>
+    <div class="filter-row">${tags.map(t=>`<button data-tag="${esc(t)}" class="${tagSel.includes(t)?'on':''}">${esc(t)}</button>`).join('')}</div><div class="grid" id="list"></div>`;
     list();
   }else if(tab==='Week'){
     const prep=[...new Set(Object.values(week.days).flat().map(e=>e.id))].map(byId).filter(r=>r&&r.prep);
-    v.innerHTML=DAYS.map(d=>`<div class="day"><h3>${d}</h3>${(week.days[d]||[]).map((e,i)=>`<div class="row"><span>${esc(byId(e.id)?.name||'Deleted recipe')}</span><input type="number" min="1" value="${e.servings}" data-serv="${d}|${i}" style="width:75px" aria-label="Servings"> <small>servings</small><button data-rm="${d}|${i}">Remove</button></div>`).join('')}
-    <select data-add="${d}" aria-label="Add meal on ${d}"><option value="">Add a meal</option>${recipes.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></div>`).join('')
-    +`<h2>Prep ahead</h2>${prep.map(r=>`<p><b>${esc(r.name)}:</b> ${esc(r.prep)}</p>`).join('')||'<p>Prep notes from this week’s recipes show up here.</p>'}<button data-clear>Clear the week</button>`;
+    const total=Object.values(week.days).flat().length;
+    v.innerHTML=`<div class="page-intro"><div><p class="eyebrow">A little structure, a lot of flavor</p><h2>Your week at a glance.</h2><p>Plan the meals you’re looking forward to.</p></div><span class="day-count">${total} planned ${total===1?'meal':'meals'}</span></div>
+    <div class="day-list">${DAYS.map(d=>`<section class="day"><div class="day-head"><h3>${d}</h3><span class="day-count">${(week.days[d]||[]).length} ${(week.days[d]||[]).length===1?'meal':'meals'}</span></div>${(week.days[d]||[]).map((e,i)=>`<div class="meal-row"><span class="meal-name">${esc(byId(e.id)?.name||'Deleted recipe')}</span><input type="number" min="1" value="${e.servings}" data-serv="${d}|${i}" aria-label="Servings"><button data-rm="${d}|${i}" aria-label="Remove meal">×</button></div>`).join('')}
+    <select data-add="${d}" aria-label="Add meal on ${d}"><option value="">＋ Add a meal</option>${recipes.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></section>`).join('')}</div>
+    <section class="card section-card"><h3>✳ &nbsp; Prep ahead</h3>${prep.map(r=>`<div class="prep-item"><b>${esc(r.name)}:</b> ${esc(r.prep)}</div>`).join('')||'<p><small>Prep notes from this week’s recipes will appear here.</small></p>'}</section>
+    <div class="row" style="justify-content:flex-end"><button data-clear>Clear the week</button></div>`;
   }else{
     const items=[...groceries(),...week.extra.map(x=>['x|'+x,x])];
-    v.innerHTML=`<div class="row"><input id="extra" placeholder="Extra item, like paper towels"><button data-extra>Add item</button></div>
-    ${items.map(([k,t])=>{const key=k+'|'+t,c=week.checked.includes(key);return`<label class="${c?'done':''}"><input type="checkbox" data-check="${esc(key)}" ${c?'checked':''}> ${esc(t)}</label>`}).join('')||'<p>Add meals to your week and the ingredients appear here.</p>'}`;
+    const checked=items.filter(([k,t])=>week.checked.includes(k+'|'+t)).length;
+    v.innerHTML=`<div class="page-intro"><div><p class="eyebrow">The list that brings it all together</p><h2>Grocery day, simplified.</h2><p>Ingredients from your planned meals, all in one place.</p></div><span class="day-count">${checked}/${items.length} checked</span></div>
+    <div class="grocery-layout"><section class="card grocery-list">${items.map(([k,t])=>{const key=k+'|'+t,c=week.checked.includes(key);return`<label class="${c?'done':''}"><input type="checkbox" data-check="${esc(key)}" ${c?'checked':''}> <span>${esc(t)}</span></label>`}).join('')||'<div class="empty-state"><strong>Your list is ready when you are.</strong>Add meals to your week and their ingredients will appear here.</div>'}</section>
+    <aside class="card grocery-side"><p class="eyebrow">Add to your list</p><h3>Need anything else?</h3><p>Household essentials and little extras can live here, too.</p><div class="grocery-add"><input id="extra" placeholder="e.g. olive oil" aria-label="Extra grocery item"><button class="go" data-extra>Add</button></div></aside></div>`;
   }
   if(!ready)v.querySelectorAll('button,select,input').forEach(e=>e.disabled=true);
 }
 function list(){
   const found=recipes.filter(r=>tagSel.every(t=>r.tags.includes(t))&&(r.name+r.ingredients).toLowerCase().includes(q.toLowerCase()));
-  $('#list').innerHTML=found.map(r=>`<div class="card">${r.photos[0]?`<img src="${U(r.photos[0])}" alt="">`:''}<h3>${esc(r.name)}</h3><small>${r.servings} servings<br>${esc(r.tags.join(', '))}</small><div class="row"><button data-edit="${r.id}">Open</button></div></div>`).join('')||`<p>${recipes.length?'No recipes match those filters.':'No recipes yet. Add your first one.'}</p>`;
+  $('#list').innerHTML=found.map(r=>`<article class="card recipe-card">${r.photos[0]?`<img src="${U(r.photos[0])}" alt="${esc(r.name)}">`:'<div class="recipe-placeholder" aria-hidden="true">✳</div>'}<div class="recipe-info"><h3>${esc(r.name)}</h3><div class="recipe-meta">${r.servings} servings${r.tags.length?' · '+esc(r.tags.slice(0,3).join(' · ')):''}</div><div class="row"><button data-edit="${r.id}">View recipe&nbsp; →</button></div></div></article>`).join('')||`<div class="empty-state"><strong>${recipes.length?'No recipes found.':'Your recipe box is waiting.'}</strong>${recipes.length?'Try adjusting your search or filters.':'Save a favorite recipe to get started.'}</div>`;
 }
 
 function edit(id){
