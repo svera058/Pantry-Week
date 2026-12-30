@@ -7,6 +7,7 @@ const MACROS = [
  {key:'fat',label:'Fat',unit:'g'},
  {key:'fiber',label:'Fiber',unit:'g'}
 ];
+const RECIPE_NUTRIENTS=[...MACROS,{key:'saturatedFat',label:'Saturated fat',unit:'g'},{key:'sugar',label:'Total sugar',unit:'g'},{key:'addedSugar',label:'Added sugar',unit:'g'},{key:'sodium',label:'Sodium',unit:'mg'}];
 const FOODS = [
  ['Chicken breast, cooked',165,31,0,3.6,0], ['Chicken breast, raw',120,22.5,0,2.6,0],
  ['Ground beef, 90% lean, raw',176,20,0,10,0], ['Salmon, raw',208,20,0,13,0],
@@ -27,11 +28,12 @@ const FOODS = [
  ['Salt',0,0,0,0,0], ['Water',0,0,0,0,0]
 ];
 const blankMacros=()=>Object.fromEntries(MACROS.map(m=>[m.key,null]));
+const blankRecipeNutrition=()=>Object.fromEntries(RECIPE_NUTRIENTS.map(m=>[m.key,null]));
 const known=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0;
 const numberOrNull=v=>known(v)?Number(v):null;
 const round=(n,dp=1)=>Math.round((Number(n)+Number.EPSILON)*10**dp)/10**dp;
-function recipeNutrition(r){return Object.fromEntries(MACROS.map(m=>[m.key,numberOrNull(r?.nutrition?.[m.key]??r?.[m.key])]))}
-function fromRecipeTotal(values,servings){return Object.fromEntries(MACROS.map(({key})=>[key,known(values[key])&&servings>0?round(Number(values[key])/servings,2):null]))}
-function sumIngredientRows(rows,servings){const total=blankMacros(),missing=blankMacros();for(const {key} of MACROS){let sum=0,absent=0;for(const row of rows){if(row.skip)continue;if(!known(row.grams)||!known(row.values[key]))absent++;else sum+=Number(row.grams)/100*Number(row.values[key]);}total[key]=absent||!rows.some(r=>!r.skip)?null:round(sum,3);missing[key]=absent}return {total,perServing:fromRecipeTotal(total,servings),missing}}
+function recipeNutrition(r){return Object.fromEntries(RECIPE_NUTRIENTS.map(m=>[m.key,numberOrNull(r?.nutrition?.[m.key]??r?.[m.key])]))}
+function fromRecipeTotal(values,servings){return Object.fromEntries(RECIPE_NUTRIENTS.map(({key})=>[key,known(values[key])&&servings>0?round(Number(values[key])/servings,2):null]))}
+function sumIngredientRows(rows,servings){const total=blankRecipeNutrition(),missing=blankRecipeNutrition();for(const {key} of RECIPE_NUTRIENTS){let sum=0,absent=0;for(const row of rows){if(row.skip)continue;if(!known(row.grams)||!known(row.values[key]))absent++;else sum+=Number(row.grams)/100*Number(row.values[key]);}total[key]=absent||!rows.some(r=>!r.skip)?null:round(sum,3);missing[key]=absent}return {total,perServing:fromRecipeTotal(total,servings),missing}}
 function ingredientGrams(line){const m=line.trim().match(/^(\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\d+\/\d+)\s*(kg|g|grams?|oz|ounces?|lb|lbs|pounds?)\b/i);if(!m)return null;const amount=m[1].split(/\s+/).reduce((a,p)=>{const [x,y]=p.split('/');return a+(y?Number(x)/Number(y):Number(x))},0),u=m[2].toLowerCase();return round(amount*(u==='kg'?1000:/^(oz|ounce)/.test(u)?28.3495:/^(lb|pound)/.test(u)?453.592:1),2)}
-if(typeof module!=='undefined')module.exports={MACROS,FOODS,blankMacros,known,numberOrNull,round,recipeNutrition,fromRecipeTotal,sumIngredientRows,ingredientGrams};
+if(typeof module!=='undefined')module.exports={MACROS,RECIPE_NUTRIENTS,FOODS,blankMacros,blankRecipeNutrition,known,numberOrNull,round,recipeNutrition,fromRecipeTotal,sumIngredientRows,ingredientGrams};
