@@ -317,3 +317,10 @@ dialog{overscroll-behavior:contain}
  .recipe-burst{top:9px;right:9px;width:74px;height:74px;padding:11px 10px;font-size:.61rem;letter-spacing:0}
  .recipe-burst.both{font-size:.54rem}
 }
+
+
+/* Recipe collections, separate from the tag and cuisine filters. */
+.collection-tabs{display:flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:5px;margin:0 0 17px;width:fit-content;max-width:100%}
+.collection-tabs button{border:0;background:transparent;color:var(--burgundy);white-space:normal;padding:10px 16px;line-height:1.2}
+.collection-tabs button.on{background:var(--burgundy);color:#FFFDF8;box-shadow:0 2px 8px #601D2D12}
+@media(max-width:720px){.collection-tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}.collection-tabs button{min-height:44px;padding:8px 6px;font-size:.86rem}}
