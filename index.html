@@ -1,0 +1,176 @@
+<!doctype html>
+<meta charset="utf-8">
+<html lang="en">
+<title>Pantry Week: meal planner</title>
+<meta name="claude:search" content="A meal planner and recipe box. Save recipes with photos, servings, ingredients and tags, plan meals for each day of the week, and get a combined grocery checklist and prep list.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5ef;--card:#fff;--ink:#1d2b22;--line:#c9d6c8;--acc:#8c1d58;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141c17;--card:#1f2a23;--ink:#e8efe7;--line:#3a4a3e;--acc:#f08cc0;--on:#2a0a1b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141c17;--card:#1f2a23;--ink:#e8efe7;--line:#3a4a3e;--acc:#f08cc0;--on:#2a0a1b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px}h1{margin:0;font-size:2rem}h2{font-size:1.15rem;margin:18px 0 8px}h3{margin:0;font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;max-width:100%}
+button{cursor:pointer}button.on,button.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+nav,.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+.day{border-top:2px solid var(--ink);padding:8px 0}
+label{display:block;margin:8px 0}label>input,label>textarea{display:block;width:100%}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw)}
+.thumbs img{height:90px;border-radius:8px;max-width:100%}
+.done{text-decoration:line-through;opacity:.55}small{opacity:.75}
+</style>
+<main>
+<div class="row" style="justify-content:space-between"><h1>Pantry Week</h1><button id="out" hidden>Sign out</button></div>
+<div id="note" role="status">Loading your recipes…</div>
+<nav id="nav"></nav>
+<div id="view"></div>
+</main>
+<dialog id="dlg"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// PASTE YOUR TWO VALUES HERE (never the secret or service_role key)
+const SUPABASE_URL='https://zhkvyofkvvbfvewurwgf.supabase.co';
+const SUPABASE_KEY='sb_publishable_vzYZunhenYLnUEl13aYyaA_Z2LBOE3A';
+const urls={},U=p=>String(urls[p]||'').replace(/"/g,'&quot;');
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const TAGS=['15 minute','One pot','Meal prep','Freezer friendly','Vegetarian','Breakfast','Lunch','Dinner','Snack'];
+let recipes=[],week={days:{},checked:[],extra:[]},tab='Recipes',tagSel=[],q='',db,assets,ready=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const byId=id=>recipes.find(r=>r.id===id);
+const say=t=>$('#note').textContent=t;
+let chain=Promise.resolve();
+function saveWeek(){render();if(db){const copy=JSON.parse(JSON.stringify(week));chain=chain.then(()=>db.doc('meta/week').set(copy)).catch(()=>say('Your week didn’t save. Check your connection and try the change again.'))}}
+
+function parse(line){
+  const m=line.trim().match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+)?\s*(cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cans?|cloves?|pinch(?:es)?)?\b\.?\s*(.*)$/i);
+  const n=m[1]?m[1].split(/\s+/).reduce((a,p)=>{const[x,y]=p.split('/');return a+(y?x/y:+x)},0):0;
+  const u=(m[2]||'').toLowerCase().replace(/(ch)es$|s$/,'$1');
+  return{n,u,name:m[3].toLowerCase()};
+}
+function groceries(){
+  const out={};
+  Object.values(week.days).flat().forEach(e=>{const r=byId(e.id);if(!r)return;
+    r.ingredients.split('\n').filter(l=>l.trim()).forEach(l=>{const p=parse(l),k=p.name+'|'+p.u;
+      out[k]??={...p,n:0};out[k].n+=p.n*e.servings/r.servings})});
+  return Object.entries(out).sort().map(([k,v])=>[k,[v.n?+v.n.toFixed(2):'',v.u,v.name].join(' ').trim()]);
+}
+
+function render(){
+  $('#nav').innerHTML=['Recipes','Week','Groceries'].map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+  const v=$('#view');
+  if(tab==='Recipes'){
+    const tags=[...new Set([...TAGS,...recipes.flatMap(r=>r.tags)])];
+    v.innerHTML=`<div class="row"><button class="go" data-edit="">Add recipe</button><input id="q" placeholder="Search name or ingredient" value="${esc(q)}"></div>
+    <div class="row">${tags.map(t=>`<button data-tag="${esc(t)}" class="${tagSel.includes(t)?'on':''}">${esc(t)}</button>`).join('')}</div><div class="grid" id="list"></div>`;
+    list();
+  }else if(tab==='Week'){
+    const prep=[...new Set(Object.values(week.days).flat().map(e=>e.id))].map(byId).filter(r=>r&&r.prep);
+    v.innerHTML=DAYS.map(d=>`<div class="day"><h3>${d}</h3>${(week.days[d]||[]).map((e,i)=>`<div class="row"><span>${esc(byId(e.id)?.name||'Deleted recipe')}</span><input type="number" min="1" value="${e.servings}" data-serv="${d}|${i}" style="width:75px" aria-label="Servings"> <small>servings</small><button data-rm="${d}|${i}">Remove</button></div>`).join('')}
+    <select data-add="${d}" aria-label="Add meal on ${d}"><option value="">Add a meal</option>${recipes.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></div>`).join('')
+    +`<h2>Prep ahead</h2>${prep.map(r=>`<p><b>${esc(r.name)}:</b> ${esc(r.prep)}</p>`).join('')||'<p>Prep notes from this week’s recipes show up here.</p>'}<button data-clear>Clear the week</button>`;
+  }else{
+    const items=[...groceries(),...week.extra.map(x=>['x|'+x,x])];
+    v.innerHTML=`<div class="row"><input id="extra" placeholder="Extra item, like paper towels"><button data-extra>Add item</button></div>
+    ${items.map(([k,t])=>{const key=k+'|'+t,c=week.checked.includes(key);return`<label class="${c?'done':''}"><input type="checkbox" data-check="${esc(key)}" ${c?'checked':''}> ${esc(t)}</label>`}).join('')||'<p>Add meals to your week and the ingredients appear here.</p>'}`;
+  }
+  if(!ready)v.querySelectorAll('button,select,input').forEach(e=>e.disabled=true);
+}
+function list(){
+  const found=recipes.filter(r=>tagSel.every(t=>r.tags.includes(t))&&(r.name+r.ingredients).toLowerCase().includes(q.toLowerCase()));
+  $('#list').innerHTML=found.map(r=>`<div class="card">${r.photos[0]?`<img src="${U(r.photos[0])}" alt="">`:''}<h3>${esc(r.name)}</h3><small>${r.servings} servings<br>${esc(r.tags.join(', '))}</small><div class="row"><button data-edit="${r.id}">Open</button></div></div>`).join('')||`<p>${recipes.length?'No recipes match those filters.':'No recipes yet. Add your first one.'}</p>`;
+}
+
+function edit(id){
+  const r=byId(id)||{name:'',servings:4,ingredients:'',steps:'',prep:'',tags:[],photos:[]};
+  let photos=[...r.photos],busy=0,armed=false;
+  const d=$('#dlg'),custom=r.tags.filter(t=>!TAGS.includes(t));
+  const area=(n,l,rows,ph='')=>`<label>${l}<textarea name="${n}" rows="${rows}" placeholder="${ph}">${esc(r[n])}</textarea></label>`;
+  d.innerHTML=`<form method="dialog"><label>Recipe name<input name="name" required value="${esc(r.name)}"></label>
+  <label>Servings<input name="servings" type="number" min="1" required value="${r.servings}"></label>
+  <div class="row thumbs" id="th"></div>${assets?'<label>Add photos<input type="file" accept="image/*" multiple id="file"></label>':'<p>Photo upload isn’t available in this view.</p>'}<div id="msg" role="status"></div>
+  ${area('ingredients','Ingredients, one per line',6,'1 1/2 cups rice&#10;2 cloves garlic')}${area('steps','Instructions',5)}${area('prep','What can be prepped ahead',2)}
+  <div class="row">${TAGS.map(t=>`<span><input type="checkbox" name="tag" value="${t}" id="t${t}" ${r.tags.includes(t)?'checked':''}> <label for="t${t}" style="display:inline">${t}</label></span>`).join('')}</div>
+  <label>Your own tags, separated by commas<input name="custom" value="${esc(custom.join(', '))}"></label>
+  <div class="row"><button class="go" value="save">Save recipe</button><button type="button" id="close">Close</button>${id?'<button type="button" id="del">Delete</button>':''}</div></form>`;
+  const thumbs=()=>d.querySelector('#th').innerHTML=photos.map((p,i)=>`<a href="${U(p)}" target="_blank"><img src="${U(p)}" alt="Recipe photo"></a><button type="button" data-unphoto="${i}">Remove photo</button>`).join('');
+  thumbs();
+  d.querySelector('#th').onclick=e=>{const i=e.target.dataset.unphoto;if(i!=null){photos.splice(i,1);thumbs()}};
+  const file=d.querySelector('#file');
+  if(file)file.onchange=async()=>{const msg=d.querySelector('#msg');busy++;msg.textContent='Uploading…';
+    try{for(const f of file.files){
+      const img=await createImageBitmap(f),s=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));
+      photos.push((await assets.upload(blob)).id);thumbs()}
+      msg.textContent='Photos added. Save the recipe to keep them.'}
+    catch(e){msg.textContent='That photo didn’t upload. Try a JPG or PNG.'}busy--};
+  d.querySelector('#close').onclick=()=>d.close();
+  const del=d.querySelector('#del');
+  if(del)del.onclick=async()=>{if(!armed){armed=true;del.textContent='Tap again to delete';return}
+    try{if(db)await db.doc('recipes/'+id).delete();else{recipes=recipes.filter(x=>x.id!==id);render()}d.close()}catch(e){del.textContent='Couldn’t delete. Try again'}};
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const msg=d.querySelector('#msg');
+    if(busy){msg.textContent='Wait for the photos to finish uploading.';return}
+    const f=new FormData(e.target),rid=id||'r'+Date.now();
+    const rec={name:f.get('name'),servings:+f.get('servings'),ingredients:f.get('ingredients'),steps:f.get('steps'),prep:f.get('prep'),photos,
+      tags:[...new Set([...f.getAll('tag'),...f.get('custom').split(',').map(t=>t.trim()).filter(Boolean)])]};
+    try{if(db)await db.doc('recipes/'+rid).set(rec);else{recipes=recipes.filter(x=>x.id!==rid).concat({...rec,id:rid});render()}d.close()}
+    catch(err){msg.textContent='The recipe didn’t save. Check your connection and try again.'}};
+  d.showModal();
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('main button');if(!b)return;const x=b.dataset;
+  if(x.tab){tab=x.tab;render()}
+  else if('edit'in x)edit(x.edit);
+  else if(x.tag){tagSel=tagSel.includes(x.tag)?tagSel.filter(t=>t!==x.tag):[...tagSel,x.tag];render()}
+  else if(x.rm){const[d,i]=x.rm.split('|');week.days[d].splice(i,1);saveWeek()}
+  else if('clear'in x){if(b.textContent==='Tap again to clear'){week={days:{},checked:[],extra:[]};saveWeek()}else b.textContent='Tap again to clear'}
+  else if('extra'in x){const t=$('#extra').value.trim();if(t){week.extra.push(t);saveWeek()}}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;list()}});
+document.addEventListener('change',e=>{const x=e.target.dataset,v=e.target.value;
+  if(x.add&&v){(week.days[x.add]??=[]).push({id:v,servings:byId(v).servings});saveWeek()}
+  else if(x.serv){const[d,i]=x.serv.split('|');week.days[d][i].servings=Math.max(1,+v||1);saveWeek()}
+  else if(x.check){week.checked=e.target.checked?[...week.checked,x.check]:week.checked.filter(k=>k!==x.check);saveWeek()}});
+
+(async()=>{
+  if(SUPABASE_URL.startsWith('PASTE')){say('Add your Supabase URL and publishable key to index.html to get started.');return}
+  if(!window.supabase){say('Couldn’t load Supabase. Check your connection and reload.');return}
+  const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const ok=r=>{if(r.error)throw r.error;return r.data};
+  let uid;
+  async function load(){
+    await chain;
+    const rows=ok(await sb.from('pantry').select('id,data'));
+    recipes=rows.filter(x=>x.id!=='week').map(x=>({...x.data,id:x.id})).sort((a,b)=>a.name.localeCompare(b.name));
+    week={days:{},checked:[],extra:[],...rows.find(x=>x.id==='week')?.data};
+    await sign(recipes.flatMap(r=>r.photos));
+    ready=true;say('');render();
+  }
+  async function sign(paths){
+    if(paths.length)ok(await sb.storage.from('photos').createSignedUrls(paths,86400)).forEach(s=>urls[s.path]=s.signedUrl);
+  }
+  const fail=()=>say('Couldn’t load your data. Reload to try again. If it keeps failing, check that your Supabase project isn’t paused.');
+  db={doc:path=>{const id=path.split('/')[1];return{
+    set:async data=>{ok(await sb.from('pantry').upsert({user_id:uid,id,data}));if(id!=='week')load().catch(fail)},
+    delete:async()=>{ok(await sb.from('pantry').delete().eq('id',id));load().catch(fail)}}}};
+  assets={upload:async blob=>{const p=uid+'/'+crypto.randomUUID()+'.jpg';
+    ok(await sb.storage.from('photos').upload(p,blob,{contentType:'image/jpeg'}));await sign([p]);return{id:p}}};
+  async function start(user){
+    uid=user.id;$('#out').hidden=false;say('Loading your recipes…');
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open)load().catch(fail)});
+    await load().catch(fail);
+  }
+  $('#out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+  const{data:{session}}=await sb.auth.getSession();
+  if(session)return start(session.user);
+  say('');
+  $('#view').innerHTML='<form id="login" class="card"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="go">Sign in</button></form>';
+  $('#login').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
+    const{data,error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});
+    if(error)say('Sign-in didn’t work: '+error.message);else{$('#view').innerHTML='';start(data.user)}};
+})();
+</script>
