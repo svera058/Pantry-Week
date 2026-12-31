@@ -187,8 +187,71 @@ function badgeSettings(){
  const p=recipeBadgePrefs();
  return '<form class="card settings-card recipe-badge-settings" id="recipe-badge-settings"><h3>Recipe highlights</h3><p class="muted">Show optional icons on recipes that match these per-serving amounts. These are display filters, not nutrition recommendations. Leave a field blank to hide its highlight.</p><div class="goal-grid"><label>High protein (at least g)<input name="proteinMin" type="number" min="0.1" step="any" placeholder="Off" value="'+esc(p.proteinMin??'')+'"></label><label>Low fat (at most g)<input name="fatMax" type="number" min="0" step="any" placeholder="Off" value="'+esc(p.fatMax??'')+'"></label></div><h3>Nutrition notes</h3><p class="muted">Show an informational icon when a known per-serving value meets or exceeds a threshold. Defaults are customizable display preferences, not nutrition goals or judgments of food.</p><div class="goal-grid">'+NUTRIENT_FLAGS.map(f=>'<label>'+esc(f.label.replace('Higher ','').replace(/^./,c=>c.toUpperCase()))+' (at least '+f.unit+')<input name="'+f.pref+'" type="number" min="0.1" step="any" placeholder="Off" value="'+esc(p[f.pref]??'')+'"></label>').join('')+'</div><div class="row"><button class="go" type="submit">Save highlights</button></div></form>';
 }
-function list(){hideNutritionTip();const found=recipes.filter(r=>(isBakingRecipe(r)===(recipeCollection==='baking'))&&tagSel.every(t=>r.tags.includes(t))&&(!cuisineSel||r.tags.includes(cuisineSel))&&(r.name+' '+r.ingredients+' '+r.tags.join(' ')).toLowerCase().includes(q.toLowerCase()));$('#list').innerHTML=found.map(r=>'<article class="card recipe-card">'+picture(r)+'<div class="recipe-info"><h3>'+esc(r.name)+'</h3><div class="recipe-meta">'+r.servings+' servings'+(r.tags.length?' · '+esc([...r.tags.filter(t=>cuisineTag(t)),...r.tags.filter(t=>!cuisineTag(t)).slice(0,3)].join(' · ')):'')+'</div>'+(MACROS.some(m=>known(recipeNutrition(r)[m.key]))?macroStrip(recipeNutrition(r)):RECIPE_NUTRIENTS.some(m=>known(recipeNutrition(r)[m.key]))?'<small>Additional nutrition available</small>':'<small>Nutrition not added</small>')+recipeIconRow(r)+'<button class="recipe-open" data-view-recipe="'+esc(r.id)+'" aria-label="View recipe: '+esc(r.name+(recipeIconMatches(r).length?' — '+recipeIconMatches(r).map(f=>f.label).join(', '):''))+'"></button></div></article>').join('')||(recipeCollection==='baking'&&!recipes.some(isBakingRecipe)?empty('No desserts or baking recipes yet.','Add a recipe here, or tag an existing recipe Dessert or Baking.'):empty(recipes.some(r=>isBakingRecipe(r)===(recipeCollection==='baking'))?'No matching recipes.':'No everyday recipes yet.',recipes.some(r=>isBakingRecipe(r)===(recipeCollection==='baking'))?'Adjust the search or filters.':'Add a recipe or import one using a link.'))}
-function dayCard(d,p){const entries=week.days[d]||[],n=nutritionFor(entries,p.id);return '<section class="day"><div class="day-head"><h3>'+d+'</h3><span class="day-count">'+entries.length+' meals</span></div>'+entries.map((e,i)=>{const r=byId(e.id),nm=recipeNutrition(r),s=qty(e.assignments?.[p.id]),scaled=Object.fromEntries(MACROS.map(({key})=>[key,known(nm[key])?nm[key]*s:null]));return '<div class="meal-entry"><div class="row"><h4>'+esc(r?.name||'Deleted recipe')+'</h4><button data-rm="'+d+'|'+i+'" aria-label="Remove meal">Remove</button></div><small>'+round(totalServings(e),2)+' total servings'+(s?' · '+esc(p.name)+': '+s+' serving(s)':'')+'</small>'+(s?macroStrip(scaled):'')+'<div class="portions">'+people().map(p=>'<label>'+esc(p.name)+'<input data-portion="'+esc(d+'|'+i+'|'+p.id)+'" type="number" min="0" step="0.25" value="'+qty(e.assignments?.[p.id])+'" aria-label="'+esc(p.name+' servings of '+(r?.name||'recipe'))+'"></label>').join('')+'<label>Unassigned<input data-unassigned="'+d+'|'+i+'" type="number" min="0" step="0.25" value="'+qty(e.unassigned)+'" aria-label="Unassigned servings"></label></div></div>'}).join('')+'<div class="day-add"><select data-add="'+d+'" aria-label="Add recipe on '+d+'"><option value="">+ Add meal for '+esc(p.name)+'</option>'+recipes.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('')+'</select></div><div class="daily-details"><small><b>'+esc(p.name)+' · daily nutrition</b></small>'+macroStrip(n.values,n.missing)+'<small>'+MACROS.filter(m=>known(p.targets?.[m.key])&&p.targets[m.key]>0).map(m=>m.label+' '+(n.missing[m.key]?'≥ ':'')+round(n.values[m.key],1)+'/'+p.targets[m.key]+' '+m.unit).join(' · ')+'</small></div></section>'}
+function list(){hideNutritionTip();const found=recipes.filter(r=>(isBakingRecipe(r)===(recipeCollection==='baking'))&&tagSel.every(t=>r.tags.includes(t))&&(!cuisineSel||r.tags.includes(cuisineSel))&&(r.name+' '+r.ingredients+' '+r.tags.join(' ')).toLowerCase().includes(q.toLowerCase()));$('#list').innerHTML=found.map(r=>'<article class="card recipe-card">'+picture(r)+'<div class="recipe-info"><h3>'+esc(r.name)+'</h3><div class="recipe-meta">'+r.servings+' servings'+(r.tags.length?' · '+esc([...r.tags.filter(t=>cuisineTag(t)),...r.tags.filter(t=>!cuisineTag(t)).slice(0,3)].join(' · ')):'')+'</div>'+(MACROS.some(m=>known(recipeNutrition(r)[m.key]))?macroStrip(recipeNutrition(r)):RECIPE_NUTRIENTS.some(m=>known(recipeNutrition(r)[m.key]))?'<small>Additional nutrition available</small>':'<small>Nutrition not added</small>')+recipeIconRow(r)+'<button type="button" class="recipe-plan-add" data-plan-recipe="'+esc(r.id)+'" aria-label="'+esc('Add '+r.name+' to week')+'"><span aria-hidden="true">+</span> Add to week</button><button class="recipe-open" data-view-recipe="'+esc(r.id)+'" aria-label="View recipe: '+esc(r.name+(recipeIconMatches(r).length?' — '+recipeIconMatches(r).map(f=>f.label).join(', '):''))+'"></button></div></article>').join('')||(recipeCollection==='baking'&&!recipes.some(isBakingRecipe)?empty('No desserts or baking recipes yet.','Add a recipe here, or tag an existing recipe Dessert or Baking.'):empty(recipes.some(r=>isBakingRecipe(r)===(recipeCollection==='baking'))?'No matching recipes.':'No everyday recipes yet.',recipes.some(r=>isBakingRecipe(r)===(recipeCollection==='baking'))?'Adjust the search or filters.':'Add a recipe or import one using a link.'))}
+function dayCard(d,p){const entries=week.days[d]||[],n=nutritionFor(entries,p.id);return '<section class="day"><div class="day-head"><h3>'+d+'</h3><span class="day-count">'+entries.length+' meals</span></div>'+entries.map((e,i)=>{const r=byId(e.id),nm=recipeNutrition(r),s=qty(e.assignments?.[p.id]),scaled=Object.fromEntries(MACROS.map(({key})=>[key,known(nm[key])?nm[key]*s:null]));return '<div class="meal-entry"><div class="row"><h4>'+esc(r?.name||'Deleted recipe')+'</h4><button data-rm="'+d+'|'+i+'" aria-label="Remove meal">Remove</button></div><small>'+round(totalServings(e),2)+' total servings'+(s?' · '+esc(p.name)+': '+s+' serving(s)':'')+'</small>'+(s?macroStrip(scaled):'')+'<div class="portions">'+people().map(p=>'<label>'+esc(p.name)+'<input data-portion="'+esc(d+'|'+i+'|'+p.id)+'" type="number" min="0" step="0.25" value="'+qty(e.assignments?.[p.id])+'" aria-label="'+esc(p.name+' servings of '+(r?.name||'recipe'))+'"></label>').join('')+'<label>Unassigned<input data-unassigned="'+d+'|'+i+'" type="number" min="0" step="0.25" value="'+qty(e.unassigned)+'" aria-label="Unassigned servings"></label></div></div>'}).join('')+'<div class="day-add"><button type="button" class="meal-add-trigger" data-open-meal-picker="'+d+'" aria-label="'+esc('Add meal for '+p.name+' on '+d)+'"><span aria-hidden="true">+</span> Add meal for '+esc(p.name)+'</button></div><div class="daily-details"><small><b>'+esc(p.name)+' · daily nutrition</b></small>'+macroStrip(n.values,n.missing)+'<small>'+MACROS.filter(m=>known(p.targets?.[m.key])&&p.targets[m.key]>0).map(m=>m.label+' '+(n.missing[m.key]?'≥ ':'')+round(n.values[m.key],1)+'/'+p.targets[m.key]+' '+m.unit).join(' · ')+'</small></div></section>'}
+
+// Both planning shortcuts use the same entry structure and persistence as the weekly plan.
+function addPlannedRecipe(day,id,personId){
+ const r=byId(id),p=people().find(p=>p.id===personId);
+ if(!DAYS.includes(day)||!r||!p)return false;
+ const entry={id,assignments:{[personId]:1},unassigned:0,servings:1};
+ (week.days[day]??=[]).push(entry);saveWeek();
+ const message=r.name+' added to '+day+' for '+p.name+'.';
+ chain.then(()=>{if(!saveFailed)showMealAdded(message)});
+ return true;
+}
+let mealAddedTimer;
+function showMealAdded(message){
+ let note=$('#meal-added');
+ if(!note){note=document.createElement('div');note.id='meal-added';note.className='meal-added';note.setAttribute('role','status');document.body.append(note);}
+ note.textContent=message;note.hidden=false;
+ clearTimeout(mealAddedTimer);mealAddedTimer=setTimeout(()=>{note.hidden=true},4000);
+}
+const MEAL_PICKER_FILTERS=[['all','All'],['Breakfast','Breakfast'],['Lunch','Lunch'],['Dinner','Dinner'],['Snack','Snacks'],['baking','Desserts & Baking']];
+function mealPickerResults(items,query,filter){
+ const words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ return items.filter(r=>(filter==='all'||(filter==='baking'?isBakingRecipe(r):r.tags.includes(filter)))&&words.every(w=>(r.name+' '+r.tags.join(' ')+' '+r.ingredients).toLowerCase().includes(w)))
+ .sort((a,b)=>{
+  const rank=r=>!words.length?0:words.every(w=>r.name.toLowerCase().includes(w))?0:words.every(w=>(r.name+' '+r.tags.join(' ')).toLowerCase().includes(w))?1:2;
+  return rank(a)-rank(b)||a.name.localeCompare(b.name);
+ });
+}
+function pickerThumb(r){
+ const src=safeUrl(urls[r.photos[0]])||safeUrl(r.imageUrl);
+ return src?'<img class="picker-thumb" src="'+esc(src)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="picker-thumb picker-placeholder" aria-hidden="true">✳</span>';
+}
+function pickerNutrition(r){
+ const n=recipeNutrition(r);
+ const parts=MACROS.filter(m=>m.key!=='fiber'&&known(n[m.key])).map(m=>round(n[m.key],m.key==='calories'?0:1)+' '+(m.key==='calories'?'kcal':m.unit+' '+m.label.toLowerCase()));
+ return parts.length?parts.join(' · '):'Nutrition not added';
+}
+function openMealPicker(day){
+ if(!DAYS.includes(day))return;
+ const d=$('#dlg'),p=person(),personId=p.id;let filter='all',limit=40;
+ d.innerHTML='<section class="meal-picker"><div class="meal-picker-controls"><div class="dialog-heading"><h2 id="dialog-title">Add meal · '+day+'</h2><button id="picker-close" type="button" aria-label="Close recipe picker">×</button></div><p class="picker-context">For '+esc(p.name)+' · 1 serving</p><div class="picker-search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="picker-query" type="search" placeholder="Search recipes, ingredients or tags" aria-label="Search recipes, ingredients or tags" autocomplete="off"></div><div class="picker-filters" aria-label="Filter recipes">'+MEAL_PICKER_FILTERS.map(([id,label])=>'<button type="button" data-picker-filter="'+id+'" aria-pressed="'+(filter===id)+'" class="'+(filter===id?'on':'')+'">'+label+'</button>').join('')+'</div><small class="picker-count" id="picker-count" role="status"></small></div><div id="picker-results" class="picker-results"></div></section>';
+ const query=$('#picker-query'),results=$('#picker-results'),count=$('#picker-count'),filters=d.querySelector('.picker-filters');
+ function draw(){
+  const found=mealPickerResults(recipes,query.value,filter),visible=found.slice(0,limit);
+  count.textContent=found.length+' recipe'+(found.length===1?'':'s');
+  results.innerHTML=visible.map(r=>'<button class="picker-recipe" type="button" data-picker-add="'+esc(r.id)+'">'+pickerThumb(r)+'<span class="picker-recipe-info"><strong>'+esc(r.name)+'</strong>'+(r.tags.length?'<small>'+esc(r.tags.slice(0,3).join(' · '))+'</small>':'')+'<small>'+esc(pickerNutrition(r))+'</small></span><span class="picker-add" aria-hidden="true">+</span></button>').join('')+(found.length>limit?'<button class="picker-more" type="button" data-picker-more>Show more recipes ('+(found.length-limit)+' remaining)</button>':'')+(!found.length?'<p class="picker-empty">'+(recipes.length?'No matching recipes. Try another search or filter.':'Your recipe box is empty. Add a recipe first.')+'</p>':'');
+ }
+ function reset(){limit=40;draw();d.scrollTop=0}
+ query.oninput=reset;
+ filters.onclick=e=>{const b=e.target.closest('[data-picker-filter]');if(!b)return;filter=b.dataset.pickerFilter;for(const button of filters.querySelectorAll('button')){const on=button===b;button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on))}reset()};
+ results.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('pickerMore'in b.dataset){const before=limit;limit+=40;draw();results.querySelectorAll('[data-picker-add]')[before]?.focus({preventScroll:true});return}if(!b.dataset.pickerAdd)return;const id=b.dataset.pickerAdd;if(!byId(id)||!people().some(p=>p.id===personId))return;d.close();if(addPlannedRecipe(day,id,personId)){const trigger=document.querySelector('[data-open-meal-picker="'+day+'"]');trigger?.focus({preventScroll:true});trigger?.scrollIntoView({block:'nearest'})}};
+ $('#picker-close').onclick=()=>d.close();d.oncancel=null;draw();d.showModal();d.scrollTop=0;
+ if(window.matchMedia('(pointer:fine)').matches)query.focus();
+ else $('#picker-close').focus({preventScroll:true});
+}
+function openRecipeDayPicker(id){
+ const r=byId(id);if(!r)return;const d=$('#dlg');let selectedPerson=person().id;
+ d.innerHTML='<section class="meal-day-picker"><div class="dialog-heading"><h2 id="dialog-title">Add to your week</h2><button id="day-picker-close" type="button" aria-label="Close day picker">×</button></div><div class="day-picker-recipe">'+pickerThumb(r)+'<div><strong>'+esc(r.name)+'</strong><small>'+esc(pickerNutrition(r))+' · per serving</small></div></div><h3>Who is it for?</h3><div class="day-picker-people" aria-label="Household member">'+people().map(p=>'<button type="button" data-picker-person="'+esc(p.id)+'" class="'+(p.id===selectedPerson?'on':'')+'" aria-pressed="'+(p.id===selectedPerson)+'">'+esc(p.name)+'</button>').join('')+'</div><h3>Choose a day</h3><div class="day-picker-days">'+DAYS.map(day=>'<button type="button" data-picker-day="'+day+'"><span>'+day+'</span><span aria-hidden="true">+</span></button>').join('')+'</div><p class="picker-context">Adds 1 serving. Edit portions for each person in My Week.</p></section>';
+ const members=d.querySelector('.day-picker-people'),days=d.querySelector('.day-picker-days');
+ members.onclick=e=>{const b=e.target.closest('[data-picker-person]');if(!b)return;selectedPerson=b.dataset.pickerPerson;for(const button of members.querySelectorAll('button')){const on=button===b;button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on))}};
+ days.onclick=e=>{const b=e.target.closest('[data-picker-day]');if(!b)return;const day=b.dataset.pickerDay;if(!byId(id)||!people().some(p=>p.id===selectedPerson))return;d.close();if(addPlannedRecipe(day,id,selectedPerson))Array.from(document.querySelectorAll('[data-plan-recipe]')).find(b=>b.dataset.planRecipe===id)?.focus({preventScroll:true})};
+ $('#day-picker-close').onclick=()=>d.close();d.oncancel=null;d.showModal();d.scrollTop=0;
+}
+
 function viewRecipe(id){
  const r=byId(id);if(!r)return;const d=$('#dlg'),n=recipeNutrition(r),src=safeUrl(r.sourceUrl),photos=[...new Set([...r.photos.map(p=>safeUrl(urls[p])),safeUrl(r.imageUrl)].filter(Boolean))];
  const times=[['Prep',r.prepTime],['Cook',r.cookTime],['Total',r.totalTime]].filter(([,v])=>v);
@@ -234,6 +297,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('main button');if
  if('nutritionTip'in x){toggleNutritionTip(b);return}
  else if(x.tab){tab=x.tab;render()}
  else if(x.viewRecipe)viewRecipe(x.viewRecipe);
+ else if(x.openMealPicker)openMealPicker(x.openMealPicker);
+ else if(x.planRecipe)openRecipeDayPicker(x.planRecipe);
  else if('edit'in x)edit(x.edit,false,null,x.defaultTag||null,!x.edit&&recipeCollection==='baking');
  else if('import'in x)edit('',true,null,null,recipeCollection==='baking');
  else if(x.collection){recipeCollection=x.collection==='baking'?'baking':'all';tagSel=[];cuisineSel='';q='';render()}
@@ -251,7 +316,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('main button');if
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;list()}});
 document.addEventListener('change',e=>{if(!ready)return;const x=e.target.dataset,v=e.target.value;
  if(e.target.id==='cuisine-filter'){cuisineSel=v;list()}
- else if(x.add&&byId(v)){const entry={id:v,assignments:{[person().id]:1},unassigned:0,servings:1};(week.days[x.add]??=[]).push(entry);saveWeek()}
  else if(x.portion){const[d,i,p]=x.portion.split('|'),entry=week.days[d][+i],old=qty(entry.assignments[p]),val=qty(v);
  // Allocate existing unassigned portions first when increasing a person's portion.
  if(val>old)entry.unassigned=Math.max(0,qty(entry.unassigned)-(val-old));entry.assignments[p]=val;syncServings(entry);saveWeek()}
