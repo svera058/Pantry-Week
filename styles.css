@@ -381,3 +381,21 @@ dialog{overscroll-behavior:contain}
  .meal-added{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
  .day-picker-people button{min-height:44px}
 }
+
+/* Checked groceries are kept below the active shopping list. */
+.grocery-lists{display:grid;gap:12px;min-width:0}
+.grocery-list .grocery-item{border-bottom:1px solid #EDE1D0}
+.grocery-list .grocery-item:last-child{border-bottom:0}
+.grocery-list .grocery-item label{border-bottom:0;min-width:0;overflow-wrap:anywhere}
+.grocery-list .grocery-item input{flex-shrink:0}
+.grocery-completed{padding:0 18px}
+.completed-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 0;min-height:48px;background:transparent;border:0;color:var(--burgundy);font-size:.95rem;text-align:left}
+.completed-toggle:hover{background:transparent;color:var(--accent-dark)}
+.completed-toggle>span{display:flex;gap:8px;align-items:center}
+.completed-count{min-width:25px;text-align:center;border-radius:999px;background:var(--accent-soft);color:var(--burgundy);padding:2px 8px;font-size:.75rem}
+.completed-toggle svg{flex-shrink:0;transition:transform .18s ease}
+.completed-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+#groceries-completed-body:not([hidden]){border-top:1px solid var(--line);padding-bottom:5px}
+.grocery-finished{padding:16px 0;text-align:center;color:var(--burgundy)}
+.grocery-finished p{color:var(--muted);margin:4px 0 0;font-size:.86rem}
+@media(max-width:720px){.grocery-completed{padding:0 13px}.completed-toggle{min-height:52px}}
